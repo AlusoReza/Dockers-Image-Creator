@@ -1,0 +1,36 @@
+services:
+  ollama-nvidia:
+    image: nvidia/cuda:11.7-base
+    container_name: ollama_local
+    privileged: true
+    environment:
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    devices:
+      - "/dev/nvidia0:/dev/nvidia0"
+      - "/dev/nvidiactl:/dev/nvidiactl"
+      - "/dev/nvidia-modeset:/dev/nvidia-modeset"
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open_webui_local
+    ports:
+      - "3000:8080"
+    environment:
+      # Conexión interna directa con el contenedor de Ollama
+      - OLLAMA_BASE_URL=http://ollama-nvidia:11434
+    volumes:
+      - open-webui_data:/app/backend/data
+    restart: unless-stopped
+    depends_on:
+      - ollama-nvidia
+
+volumes:
+  ollama_data:
+    driver: local
+  open-webui_data:
+    driver: local

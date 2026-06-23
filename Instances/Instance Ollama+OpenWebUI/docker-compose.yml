@@ -1,15 +1,33 @@
 services:
+  ollama-amd:
+    image: ollama/ollama:rocm
+    container_name: ollama_local
+    privileged: true
+    devices:
+      - "/dev/kfd:/dev/kfd"
+      - "/dev/dri:/dev/dri"
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
   open-webui:
     image: ghcr.io/open-webui/open-webui:main
-    container_name: open-webui
+    container_name: open_webui_local
     ports:
       - "3000:8080"
     environment:
-      # Esta línea es la clave: conecta el Docker con tu Ollama de Windows
-      - 'OLLAMA_BASE_URL=http://host.docker.internal:11434'
-      - 'WEBUI_SECRET_KEY=mi_clave_secreta_123'
+      # Conexión interna directa con el contenedor de Ollama
+      - OLLAMA_BASE_URL=http://ollama-amd:11434
     volumes:
-      - ./webui_data:/app/backend/data
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - open-webui_data:/app/backend/data
     restart: unless-stopped
+    depends_on:
+      - ollama-amd
+
+volumes:
+  ollama_data:
+    driver: local
+  open-webui_data:
+    driver: local
